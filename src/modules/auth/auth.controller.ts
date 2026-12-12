@@ -10,19 +10,32 @@ import {
   verifyEmailSchema,
 } from "./auth.validation";
 import { REFRESH_TOKEN_COOKIE_MAX_AGE_MS } from "../../config/constants";
+import { envConfig } from "../../config/env";
 import { sendError, sendSuccess } from "../../utils/response";
 import { writeLog } from "../../services/audit.service";
 import { AuthRequest } from "../../types/authTypes";
 import workspaceService from "../workspace/workspace.service";
 import invitationService from "../workspace/invitation.service";
 
+function refreshTokenCookieOptions() {
+  return {
+    httpOnly: true as const,
+    sameSite: envConfig.cookieSameSite,
+    secure: envConfig.cookieSecure,
+    path: "/" as const,
+    ...(envConfig.cookieDomain ? { domain: envConfig.cookieDomain } : {}),
+  };
+}
+
 function setRefreshTokenCookie(res: Response, refreshToken: string) {
   res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
+    ...refreshTokenCookieOptions(),
     maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
   });
+}
+
+function clearRefreshTokenCookie(res: Response) {
+  res.clearCookie("refreshToken", refreshTokenCookieOptions());
 }
 
 class AuthController {
@@ -120,7 +133,7 @@ class AuthController {
       await authService.revokeRefreshToken(refreshToken);
     }
 
-    res.clearCookie("refreshToken");
+    clearRefreshTokenCookie(res);
     await writeLog({
       tenantId: req.user?.tenantId ?? null,
       userId: req.user?.id ?? null,
@@ -136,7 +149,7 @@ class AuthController {
     }
 
     await authService.revokeAllRefreshTokens(req.user.id);
-    res.clearCookie("refreshToken");
+    clearRefreshTokenCookie(res);
 
     await writeLog({
       tenantId: req.user.tenantId,
