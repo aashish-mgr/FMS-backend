@@ -6,6 +6,7 @@ import {
   StorageProvider,
   StorageResourceType,
   UploadedFile,
+  UploadResult,
   inferResourceType,
 } from '../../providers/storage/StorageService';
 import { AppError } from '../../utils/AppError';
@@ -77,10 +78,17 @@ export async function uploadAttachments(
   for (const file of files) {
     // Prefix the storage path with the tenant id so files from different
     // workspaces cannot collide, even if they share an entity id.
-    const uploaded = await storage.upload(
-      file,
-      `${tenantId}/${entityType}`,
-    );
+    let uploaded: UploadResult;
+    try {
+      uploaded = await storage.upload(file, `${tenantId}/${entityType}`);
+    } catch (error) {
+      console.error('Failed to upload attachment to storage:', error);
+      throw new AppError(
+        'STORAGE_ERROR',
+        'Unable to store attachment. Check the configured storage provider credentials and permissions.',
+        502,
+      );
+    }
 
     try {
       const attachment = await prisma.attachment.create({
