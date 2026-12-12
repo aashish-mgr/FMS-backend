@@ -3,8 +3,11 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Used by Prisma Migrate. Supabase transaction poolers (port 6543) can hang
+  // migrations, so point this at the direct/session connection (port 5432).
+  directUrl = env("DIRECT_URL")
 }
 
 enum TenantStatus {

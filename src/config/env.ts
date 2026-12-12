@@ -17,6 +17,7 @@ const cookieSecureSchema = z.preprocess((value) => {
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  DIRECT_URL: z.string().min(1).optional(),
   ADMIN_EMAIL: z.string().min(1, "ADMIN_EMAIL is required"),
   ADMIN_PASSWORD: z.string().min(1, "ADMIN_PASSWORD is required"),
   JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),

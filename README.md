@@ -44,6 +44,11 @@ in production rather than `prisma migrate dev`. The `prisma` CLI is a runtime
 dependency so the migration command works on hosts that install only production
 dependencies.
 
+Migrations use `DIRECT_URL`, while the running API uses `DATABASE_URL`. With
+Supabase, keep `DATABASE_URL` on the transaction pooler (port 6543) and set
+`DIRECT_URL` to the direct/session connection (port 5432); the transaction
+pooler can hang migrations.
+
 Health checks are available at `GET /health`. The endpoint returns `200` when
 the API can reach PostgreSQL and `503` otherwise; it is registered before the
 rate limiter so probes do not consume API quota.
