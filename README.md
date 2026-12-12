@@ -40,7 +40,26 @@ npm start
 
 `npm run build` regenerates the Prisma client and compiles the server to `dist/`.
 `npm start` runs the compiled `dist/server.js`. Use `npx prisma migrate deploy`
-in production rather than `prisma migrate dev`.
+in production rather than `prisma migrate dev`. The `prisma` CLI is a runtime
+dependency so the migration command works on hosts that install only production
+dependencies.
+
+Health checks are available at `GET /health`. The endpoint returns `200` when
+the API can reach PostgreSQL and `503` otherwise; it is registered before the
+rate limiter so probes do not consume API quota.
+
+## Cookies, CORS, and email
+
+- `FRONTEND_URL` must be the exact public frontend origin. It is used for CORS
+  and for invitation, password reset, and email verification links.
+- Refresh-token cookies default to `SameSite=Strict` and `Secure` in production.
+  For cross-site frontend/backend deployments set `COOKIE_SAME_SITE=none` and
+  `COOKIE_SECURE=true` (HTTPS is required). `COOKIE_DOMAIN` is optional and only
+  needed when sharing a parent domain.
+- SMTP is optional. When `SMTP_HOST` is unset, invitation creation still
+  succeeds and returns the accept link, but password reset, email verification,
+  and invitation emails are not delivered. The server logs a warning in
+  production when SMTP is missing.
 
 ## Attachments and storage
 
