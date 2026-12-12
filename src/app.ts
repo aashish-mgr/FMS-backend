@@ -15,6 +15,7 @@ import workspaceRoute from "./modules/workspace/workspace.routes"
 import { globalErrorHandler } from "./middleware/errorHandler";
 import { apiLimiter } from "./middleware/rateLimit";
 import { envConfig } from "./config/env";
+import { prisma } from "./config/database";
 import cors from 'cors'
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger";
@@ -53,6 +54,25 @@ app.use(
     },
   }),
 );
+
+// Liveness/readiness probe for deployment platforms. Registered before the
+// rate limiter so health checks never consume API quota.
+app.get("/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({
+      status: "ok",
+      uptime: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Health check failed:", error);
+    res.status(503).json({
+      status: "unavailable",
+      timestamp: new Date().toISOString(),
+    });
+  }
+});
 
 app.use(apiLimiter);
 
