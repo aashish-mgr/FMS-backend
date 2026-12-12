@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { AppError } from "../utils/AppError";
 
 // Unchanged from the original src/middleware/errorHandler.ts: wraps an async
 // route handler so a rejected promise is forwarded to Express's error
@@ -27,14 +28,26 @@ interface HttpError extends Error {
 }
 
 const globalErrorHandler = (err: HttpError, req: Request, res: Response, next: NextFunction) => {
-  console.error(err);
-  return res.status(err.statusCode ?? 500).json({
-    message: err.message || "Error occured",
-  });
+  const statusCode = err.statusCode ?? 500;
+  const isExpectedError =
+    err instanceof AppError || (err.statusCode !== undefined && err.statusCode < 500);
 
-  
+  // Log server-side failures (including 5xx AppErrors) so operators can see
+  // the original stack/error while clients receive a safe response.
+  if (statusCode >= 500) {
+    console.error(err);
+  }
+
+  // Do not leak internal error details (database, filesystem, provider errors)
+  // to clients in production. Expected 4xx errors and operational AppErrors
+  // keep their actionable messages.
+  const isProduction = process.env.NODE_ENV === "production";
+  const message =
+    isProduction && !isExpectedError
+      ? "Internal server error"
+      : err.message || "Error occured";
+
+  return res.status(statusCode).json({ message });
 };
-
-
 
 export { handleError, globalErrorHandler };
