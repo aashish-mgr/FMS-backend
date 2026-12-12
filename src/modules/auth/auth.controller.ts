@@ -226,7 +226,13 @@ class AuthController {
 
     const result = await authService.sendEmailVerification(req.user.id);
 
-    return sendSuccess(res, "verification email sent", result);
+    return sendSuccess(
+      res,
+      result.emailSent
+        ? "verification email sent"
+        : "unable to send verification email because email delivery is not configured",
+      result,
+    );
   }
 
   async getInvitation(req: Request, res: Response) {
