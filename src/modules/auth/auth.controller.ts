@@ -42,7 +42,7 @@ class AuthController {
   async login(req: Request, res: Response) {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      return sendError(res,parsed.error.issues[0]?.message ?? "Invalid input");
+      return sendError(res, parsed.error.issues[0]?.message ?? "Invalid input");
     }
 
     const { userEmail, userPassword } = parsed.data;
@@ -51,7 +51,10 @@ class AuthController {
     // credentials; the route wraps this controller in `handleError`, which
     // forwards it to the global error handler — reproducing the exact same
     // { message } responses the Sequelize version returned inline.
-    const { accessToken, refreshToken, user, tenant } = await authService.login(userEmail, userPassword);
+    const { accessToken, refreshToken, user, tenant } = await authService.login(
+      userEmail,
+      userPassword,
+    );
 
     setRefreshTokenCookie(res, refreshToken);
 
@@ -62,7 +65,7 @@ class AuthController {
       entityType: "user",
     });
 
-   return sendSuccess(res,"login successful", {accessToken,user,tenant});
+    return sendSuccess(res, "login successful", { accessToken, user, tenant });
   }
 
   async register(req: Request, res: Response) {
@@ -72,9 +75,8 @@ class AuthController {
     }
 
     const provisioned = await workspaceService.provisionWorkspace(parsed.data);
-    const { accessToken, refreshToken, user, tenant } = await authService.issueSession(
-      provisioned.userId,
-    );
+    const { accessToken, refreshToken, user, tenant } =
+      await authService.issueSession(provisioned.userId);
 
     setRefreshTokenCookie(res, refreshToken);
 
@@ -112,9 +114,9 @@ class AuthController {
     );
   }
 
-  async refresh(req: Request, res: Response ) {
+  async refresh(req: Request, res: Response) {
     const token = req.cookies?.refreshToken;
-    if(!token) {
+    if (!token) {
       return sendError(res, "token is required");
     }
 
@@ -123,10 +125,10 @@ class AuthController {
 
     setRefreshTokenCookie(res, rotatedRefreshToken);
 
-    return sendSuccess(res,"token refreshed successfully", session);
+    return sendSuccess(res, "token refreshed successfully", session);
   }
 
-  async logout(req: AuthRequest,res: Response) {
+  async logout(req: AuthRequest, res: Response) {
     const refreshToken = req.cookies?.refreshToken;
 
     if (refreshToken) {
@@ -140,7 +142,7 @@ class AuthController {
       action: "USER_LOGOUT",
       entityType: "user",
     });
-    return sendSuccess(res,"logged out successfully");
+    return sendSuccess(res, "logged out successfully");
   }
 
   async logoutAll(req: AuthRequest, res: Response) {
@@ -183,7 +185,10 @@ class AuthController {
       return sendError(res, parsed.error.issues[0]?.message ?? "Invalid input");
     }
 
-    await authService.resetPassword(parsed.data.token, parsed.data.userPassword);
+    await authService.resetPassword(
+      parsed.data.token,
+      parsed.data.userPassword,
+    );
 
     return sendSuccess(res, "password reset successfully");
   }
@@ -226,12 +231,13 @@ class AuthController {
 
     const result = await authService.sendEmailVerification(req.user.id);
 
-    return sendSuccess(
+    if (result.emailSent) {
+      return sendSuccess(res, "verification email sent", result);
+    }
+    return sendError(
       res,
-      result.emailSent
-        ? "verification email sent"
-        : "unable to send verification email because email delivery is not configured",
-      result,
+      "unable to send verification email because email delivery is not configured",
+      500,
     );
   }
 
@@ -257,9 +263,8 @@ class AuthController {
       parsed.data.userPassword,
     );
 
-    const { accessToken, refreshToken, user, tenant } = await authService.issueSession(
-      accepted.userId,
-    );
+    const { accessToken, refreshToken, user, tenant } =
+      await authService.issueSession(accepted.userId);
 
     setRefreshTokenCookie(res, refreshToken);
 
