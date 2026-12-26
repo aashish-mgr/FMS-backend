@@ -16,6 +16,7 @@ import { writeLog } from "../../services/audit.service";
 import { AuthRequest } from "../../types/authTypes";
 import workspaceService from "../workspace/workspace.service";
 import invitationService from "../workspace/invitation.service";
+import { emailQueue } from "../../queues/email.queue";
 
 function refreshTokenCookieOptions() {
   return {
@@ -98,13 +99,11 @@ class AuthController {
       console.error("Failed to write workspace creation audit log:", error);
     }
 
-    try {
-      await authService.sendEmailVerification(user.id);
-    } catch (error) {
-      // Signup must still succeed when SMTP is unavailable; the user can
-      // resend the verification email from the in-app banner.
-      console.error("Failed to send email verification:", error);
-    }
+    await emailQueue.add(
+      "send-verification-email",
+      { userId: user.id },
+      { attempts: 3, backoff: { type: "exponential", delay: 1000 } },
+    );
 
     return sendSuccess(
       res,

@@ -26,6 +26,6 @@ emailWorker.on('failed', (job, err) => {
 });
 
 process.on("SIGTERM", async () => {
-  await worker.close();
+  await emailWorker.close();
   process.exit(0);
 });
