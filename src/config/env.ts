@@ -58,6 +58,8 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().trim().min(1).optional(),
   CLOUDINARY_API_SECRET: z.string().trim().min(1).optional(),
   CLOUDINARY_FOLDER: z.string().trim().min(1).default('fms'),
+
+  REDIS_URL: z.string().trim().min(1).default('redis://localhost:6379'),
 }).superRefine((data, ctx) => {
   if (data.COOKIE_SAME_SITE === "none" && data.COOKIE_SECURE === false) {
     ctx.addIssue({
@@ -120,5 +122,6 @@ export const envConfig = {
   cloudinaryApiKey: parsed.data.CLOUDINARY_API_KEY,
   cloudinaryApiSecret: parsed.data.CLOUDINARY_API_SECRET,
   cloudinaryFolder: parsed.data.CLOUDINARY_FOLDER,
+  redisUrl: parsed.data.REDIS_URL,
 };
 
