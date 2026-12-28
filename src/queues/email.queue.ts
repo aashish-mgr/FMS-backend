@@ -1,9 +1,9 @@
 import { Queue } from "bullmq";
 
-import { connection } from "../config/redis";
+import { connection, queueConnection } from "../config/redis";
 
 export const emailQueue = new Queue("email-queue",{
-    connection,
+    connection: queueConnection,
     defaultJobOptions: {
         attempts: 3,
         backoff: {
