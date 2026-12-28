@@ -11,7 +11,7 @@
     "start": "node dist/server.js",
     "start:prod": "node dist/server.js",
     "worker:dev": "nodemon src/workers/email.worker.ts",
-    "worker:prod": "node dist/workers/email.worker.js",
+    "worker:prod": "node dist/src/workers/email.worker.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
