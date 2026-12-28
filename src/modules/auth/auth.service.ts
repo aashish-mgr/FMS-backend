@@ -342,7 +342,7 @@ class AuthService {
     }
 
     if (user.emailVerifiedAt) {
-      throw httpError("email is already verified", 400);
+      throw new AppError("EMAIL_ALREADY_VERIFIED", "email is already verified", 400);
     }
 
     const token = generateAuthToken();
@@ -370,6 +370,10 @@ class AuthService {
       verifyUrl,
       expiresAt,
     });
+
+    if(!emailSent) {
+      throw new AppError("EMAIL_FAILED", "Failed to send verification email", 500);
+    }
 
     try {
       await writeLog({

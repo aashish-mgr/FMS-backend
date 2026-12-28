@@ -99,11 +99,16 @@ class AuthController {
       console.error("Failed to write workspace creation audit log:", error);
     }
 
+    try {
+
     await emailQueue.add(
       "send-verification-email",
       { userId: user.id },
-      { attempts: 3, backoff: { type: "exponential", delay: 1000 } },
     );
+  }
+  catch(error) {
+    console.error("Failed to enqueue verification email:", error);
+  }
 
     return sendSuccess(
       res,
