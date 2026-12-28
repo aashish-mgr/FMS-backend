@@ -100,7 +100,6 @@ class AuthController {
     }
 
     try {
-
     await emailQueue.add(
       "send-verification-email",
       { userId: user.id },

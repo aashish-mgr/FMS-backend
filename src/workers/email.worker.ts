@@ -1,13 +1,27 @@
 import {connection} from '../config/redis';
-import { Worker } from 'bullmq';
+import { Worker, UnrecoverableError } from 'bullmq';
 import AuthService from '../modules/auth/auth.service';
+import { AppError } from '../utils/AppError';
 
 export const emailWorker = new Worker("email-queue",
     async (job) => {
         switch (job.name) {
             case "send-verification-email":
                 const {userId} = job.data;
+                try{
                 await AuthService.sendEmailVerification(userId);
+                }
+                catch(error) {
+                    if(error instanceof AppError) {
+                        if(error.code === "EMAIL_ALREADY_VERIFIED") {
+                            return;
+                        }
+                    if(error.code === "UNAUTHORIZED") {
+                        throw new UnrecoverableError(error.message);
+                    }
+                }
+                    throw error;
+            }
                 break;
 
             default:
@@ -25,7 +39,10 @@ emailWorker.on('failed', (job, err) => {
     console.error(`Job ${job?.id} has failed with error: ${err.message}`);
 });
 
-process.on("SIGTERM", async () => {
-  await emailWorker.close();
-  process.exit(0);
-});
+async function shutdown() {
+    await emailWorker.close();
+    await connection.quit();
+    process.exit(0);
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
